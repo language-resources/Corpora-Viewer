@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LRC Corpora Viewer</title>
+<meta name="claude:search" content="Linguistic corpus viewer for Language Resources corpora (currently Tupi, from tpw-corpus-src), with a selector for switching between corpora. Shows phoneme and word frequencies across the texts, a page for each word with its ranking and a per-text chart, and a page to compare words in bar charts.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf8f4;--sf:#fff;--tx:#1f2328;--mu:#6b7280;--bd:#e5e1d8;--ac:#b4532a;--c0:#b4532a;--c1:#2a6f97;--c2:#5b8c3a;--c3:#8e5ea2;--c4:#c9a227;--c5:#2f9e8f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--sf:#1f2227;--tx:#e8e6e1;--mu:#9aa0a8;--bd:#33373d;--ac:#e0875a;--c0:#e0875a;--c1:#5aa9d6;--c2:#8bc46a;--c3:#b88ccb;--c4:#e3c458;--c5:#59c7b7;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181c;--sf:#1f2227;--tx:#e8e6e1;--mu:#9aa0a8;--bd:#33373d;--ac:#e0875a;--c0:#e0875a;--c1:#5aa9d6;--c2:#8bc46a;--c3:#b88ccb;--c4:#e3c458;--c5:#59c7b7;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--bd);background:var(--sf)}
+.brand{font-weight:700;font-size:17px;cursor:pointer;font-family:Georgia,serif}.brand span{color:var(--ac)}
+nav{display:flex;gap:4px}nav button{background:none;border:0;color:var(--mu);font:inherit;padding:6px 12px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--bg);color:var(--tx);font-weight:600}
+.search{margin-left:auto;display:flex;gap:6px}
+input{font:inherit;padding:7px 11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);min-width:0}
+.btn{font:inherit;padding:7px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer}
+.btn.sec{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+main{max-width:980px;margin:0 auto;padding:20px}
+h1{font:700 26px Georgia,serif;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px}
+.mu{color:var(--mu)}.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.stat{flex:1;min-width:120px}.stat b{display:block;font:700 24px Georgia,serif}
+.row{display:grid;grid-template-columns:78px 1fr 46px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.row.w{grid-template-columns:110px 1fr 46px;cursor:pointer}.row.w:hover .lb{color:var(--ac)}
+.lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{height:14px;background:var(--bg);border-radius:4px}.bar i{display:block;height:100%;border-radius:4px;background:var(--ac)}
+.num{text-align:right;color:var(--mu);font-variant-numeric:tabular-nums}
+.bars{max-height:420px;overflow:auto;padding-right:4px}
+select{font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chip{display:flex;gap:6px;align-items:center;padding:4px 6px 4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--bd)}
+.chip i{width:10px;height:10px;border-radius:50%}.chip button{border:0;background:none;color:var(--mu);cursor:pointer;font-size:16px;line-height:1}
+.scroll{overflow-x:auto}svg text{fill:var(--mu);font:11px system-ui,sans-serif}svg .v{fill:var(--tx)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--bd);margin:2px 4px 2px 0;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand" onclick="go('home')">LRC <span>Corpora</span> Viewer</div>
+ <select id="cs" onchange="setCorpus(this.value)" hidden></select>
+ <nav><button id="n-home" onclick="go('home')"></button><button id="n-cmp" onclick="go('cmp')"></button></nav>
+ <form class="search" onsubmit="return doSearch(event)"><input id="q" list="wl" autocomplete="off" autocapitalize="off"><datalist id="wl"></datalist><button class="btn" id="sb"></button></form>
+</header>
+<main id="app"></main>
+<script type="application/json" id="data">{"tpw": {"texts": [{"name": "carta-1", "text": "Aîmondó benhẽ xe nhe’enga opamenhẽ peẽme, xe ra’yretá. Pe raûsupa é, pe rekomonhangaba aîmondó benhẽ peẽme.\n\nMarãnamo? Opamenhẽ pe rubetéramo gûitekóbo é, pe rekokatu kanhema suí. N’i katuî nhẽ kó nhandé retama pupé nhẽ; pe rekó pupé pekanhemetekatûabo, xe suí, cristão-ramo pe rekó pupé. Kó xe nhe’enga aîmondó benhẽ tekoaíba suí pe pysyrõagûama resé. Emonãnamo, ta peîkugûápabẽ pe posanga peẽme xe remimondó. Aîkó niã ixé peẽme opamenhẽ ma’e monhangagûama resé. Sasyeté ã ixébe ma’eaíba pe remimonhangûera resé kó marana, pe raûsubare’yma.\n\nMarãnamo, kó yby poretéramo pe rekóreme, amarãmonhangype oré gûasembaba ri? Na saûsubarypyramo ruã sekóû? Ma’ẽtepe é mokõî ygûã maramonhangápe? Oré resé omaramonhãba’e, apŷabaíba pitikoara, kanhẽmbabi Serinha’ẽme. Apŷabaíba pytybõsara opakatu i kanhemi kûesé akỹ maramonhangápe. Apŷabaíba irũnamo o a’o resé omaramonhãba’epûera, opakatu i kanhemi oré suí.\n\nN’onheme’engi îeí ãgûa supé quartel. Marãnamo, kó yby poretéramo ãgûa rekóreme? Peîkugûakatu karaíba opabenhẽ mba’eaíba pe remimonhanga resé, opabẽ culpa seîtykite a’ereme, koba’e suí pe pysyrõagûama resé. Kó ixé pe rekorama, pe remimonhangûama, pe rekomonhangaba aîmondó benhẽ peẽme ta peîmoabaíb ymẽ apŷabaíba, oîopa’ũme, oîoirũnamo pe rerekoaíme. I xuí pe semagûama mba’e apŷabaíba ryryîa suí peîeangune.\n\nOkanhemetá ‘ybama, apŷabaíba, oré suí. Kûesé orogûar benhẽ 4 tubixaba, opabenhẽ i nhanama, îerobîasaba. 4 cento i boîá oîopytera rupi orogûar. Amõ okanhem oré suí irũnamo Okanhẽ capitão André de Souza Bioby, capitão Matheus Monteiro, capitão Gaspar Igibaquagiribã opamenhẽ i boîaeté abé. Peîmo’ang ymẽ, tuîxamonhangápe oré gûasembaba supé, quartel nheme’enga. Peîmo’ang ymẽ apŷabaíba oré suí pe pysyrõ. I xupé nhõ ã quartel nheme’engi.\n\nMarãnamo, sobaîygûaramo sekóreme? Emonãnamo, petenhẽumẽ benhẽ abá onhemomotabenhẽmo, apŷabaíba maranirũnamo o gûekorama resé. Naîpotarangaî benhẽî pe kanhema. Emonãnamo, opamenhẽ peîor xe ropenhana, ixébe peîkŷabo. Xe nhyrõngatu ipóne peẽmene opabenhẽ mba’eaíba pe remimonhangûera reséne. Kó nhõ pe posanga. Emonãnamo, pepu’ã sesé, pesema. i xuí Emonã pe rekóreme, xe rorybeténe.\n\nOpomoingoîebykatupe, akûeme pe rekopûera rupikatune. Kó xe nhe’enga rupi oîkó e’iba’e a’eîpe ne: i mokanhemetepyramo nhẽ sekóûne Mamõ monẽ i xóû xe suí oîegûasema. T’oîmoang ymẽ. abá emonã oîkoba’e. Kó marana akûeme akỹ amõ armada rekopûera îabé; sekó akûeîba’e rekó. Ixé aé aîkugûá tekó. Peteymẽ peîeagûabo, pekûaẽmo xe suí.\n\nAîme’engatu ipóne perdão geral peẽmene. Xe remimotaramo peîkóne. Opamenhẽ morubixabetá abá oîerureté peẽme pe ruragûama resé. A’e abé oîme’ẽ perdão geral peẽmene og ubixaba ogû ekomonhangaba rupi.\n\nOîe, 19 de agosto de 1645.\n\nCapp.am Mor Camarão\n\nPe îerobîare’yme, i aparypyramo peîkó. Maranamo aîuruîuba oîme’eng ûã kó yby karaíba supé? Emonãnamo, peîkugûá pe rekó.\n\nIxé anama gûy, aîur ké pe rerosema tekoabaíba suí. Kó bé aîkó. Peîerobîar ixé resé.\n\nCapp. am Simão Soares – Paraíba\n\nT’i por aîpó xe nhe’enga.\n"}, {"name": "carta-2", "text": "Kó xe nhe’enga aîmondó endébe, nde rubetéramo gûitekóbo é. Nde remimotare’yma rupi é serã?\n\nMarãnamo? Nde rubetéramo gûitekóbo, n’aîpotari, christãoramo nde rekóreme, nde kanhẽ tenhẽnhã, aké so’o Tupã kugûapare’yma rekó îabé. Nde moapysyk ygûã, nipó, apŷabaíba irũnamo nde rekó? Opab ygûã nipóne turusuba’e ererekó nde pópe ko’y. Ma’e abépe ereîpotarybé i xuí? Nde reté é ã saûsupápe eîkóbo, christãoramo nde rekó pupé, nde reté memẽ nde ‘anga mokanhẽeté potá? Kó nde rekó n’a‘ekatuî nhẽ sepîaka, nde raûsupa é. Kó nde rekorama resé oromongakugûá xe robaké nde rureme. Opabenhẽ kó yby pupé, ma’eaíba nde remimonhangûera resé a’ekatu, xe robaké nde rureme, xe nhyrõnamo endébe, xe remimotara rupikatu.\n\nEmonãnamo, etenhẽumẽ ã karaíba koîpó apŷabangaîpaba xe suí ogû apixara remirekó reroîabapara nhe’enga, xe nhe’ẽmo’anga mombe’u rerobîáne. Memẽ ã karaíba nde remikugûakaturamo sekóû, nhandé resé ogû emiaûsupotaramo. A’e endébe nhe’engabyeteeté.\n\nOsa’ang endébe, n’oîme’engangaî ahẽ peẽme quartel e’iba’e. Nhe’enga osa’ang peẽme. Marãnamo? T’oîkó ymẽ ahẽ og ubixaba reseká, t’oîkó nhẽ kó ahẽ apŷabaíba irũnamo, “-T’omarãmonhang o Capitão-Mor resé, a’ereme t’arekó kó ahẽ remirekopûera koîpó ta’yrûera, taîyrûera xe remiaûsubamo ká,” o’îabo é ã karaíba. Xe nhe’engabaeteeté mo’anga ra’angi peẽme ixé pe pysyrõ suí é.\n\nEmonãnamo, etenheumẽ ã mba’e rerobîáne. Na karaíba ruã ixé. Nde ruba é ã ixé. Emonãnamo, t’ereîmoabaíb ymẽ apŷabaíba suí nhandé anametá nde irũmo oîkoba’e rerosemagûama. T’ererur ãgûa xe robaké opakatu. Xe nhyrõ ãgûa supé nde irũnamo bé. N’îa’ekatuî nde rambynha nhandé rekomonhangagûera mokanhemetekatûabo îaîkóbo oîoupi nhẽ nhõ. Nhomokanhema oîepé nhandé rekó pupé na rima’e bé ruã. Tuîba’e kó îoapiti rerekóû oîoupi.\n\nKó apŷabaíba é ã kó tekó oîmonhangukar, nhandé a’ereme é nde rekokaturama rekasápe é. Eré kó kó apŷabaíba retãme eîkóbo, na xe pe’abo ruã a’e îabé! Ixé asó Paragûasupe ã nhandé rekorama reká é. Ixé na’ekatuî xe rubamyrĩ nhandé rekokatumonhangaba mokanhema nhandé îosuí. Emonãnamo, t’ererosẽ apŷabaíba suí nhandé anametá xe robaké.\n\nPenheangu ymẽ xe suí. Aîpó pe rekó n’i îabaibangáî kó tekó endé i potareme i monhanga. Ebokûeî bé nde ruba, sargento-mor Dom Diogo Pinheiro, Pinheiro, aîmondó aîpó pe rekó resé. Pa’i Tupana kó tekó resé ta pe popytybõ pe rekokaturama resé, xe remimotara rupi.\n\nOye, 4 de outubro de 1645.\n\nOpabenhẽ pe ruba\n\nCapp.am Mor Camarão\n"}, {"name": "carta-3", "text": "Pa’i Tupana kó xe papera t’ogûerosykatu nde marane’yma supé xe rorybagûama resé. Ixé ã ké, Vargem pupé, xe rekoápe, na xe marani nhẽ endébe ma’e monhangagûama resé, xe remimotara rupikatu.\n\nAîmondó benhẽ ã xe nhe’enga endébe nde anametéramo gûitekóbo é. T’ereîukáukar benhẽ é serã nhandu endébe kó xe papera rerasoara? Ma’ẽ ra’e amõ ereîukaukar ygûá, a’eba’e ã aîkugûab ygûã. Kó marana pupé, tekó kugûaparamo gûitekóbo é, na xe putupabi aîpó nde rekó resé.\n\nMarãnamo? Aîkugûakatu apŷabaíba pópe nde rekó, nde rekobé abé, endé saûsuba. Omour ã nde ryke’yra, Capitão Diogo da Costa, nde nhe’engûera ixébe i mombegûabo. Karaíba, nde raûsupara ra’e nde nhe’engûera ogûerur i xupé, i mombegûabo a’e rupibé. Nde ryke’yra Capitão Diogo da Costa, aîmondó endébe xe papera rerasóbo ko’y ã. Nde rybyra, Sargento-Mor Dom Diogo Pinheiro, Pinheiro, aîmondó ebokûé koty opabenhẽ pe resé, opabenhẽ pe rubetéramo gûitekóbo é, cristãoramo.\n\nNhandé rupagûera, nhandé rekomonhangagûera, endé abé, ã nhandé anama Paraibygûara, Kupagûaoygûara, Uruburemygûara, Yareroîygûara, Gûyratiamygûara, opabenhẽ ka’atingygûara ra’yrûera, tekokugûabe’yma rekó rupi, nde reté memẽ nde ‘anga. Endé i mokanhema benhẽ nhã suí é ã xe nhe’enga aîmondó endébe apŷabaíba suí nde semagûama resé.\n\nEmonãnamo, t’ereîmoabaíbyne apŷabaíba suí opabenhẽ nhandé anama rerosemagûama? N’iî abaibangaî endé ãgûa rerosema, endé i potareme. Emonãnamo, etenheumẽ ã nhandé anama tekokugûabe’yma rekó rupi eîkóbo, enhemokanhẽetekatûabone. Emokûeî bé nde rybyra, Dom Diogo Pinheiro, aîmondó ebokûé koty, kûépe nde sẽme apŷabaíba suí, nde pysyrõarama resé.\n\nEmonãnamo, nde sẽ nhanondé, t’ereîmo’ekatu nde rybyra nde rekorama resé. Emonãnamo, nde ramỹînha, tuîba’e Araruna, nde ruba Îagûarari, amõ opabenhẽ nhandé anama t’ererur, senosema. Koba’e tekó, ma’egûasueté endébene, endé i monhangeme El Rey supéne. Kobé aîkó endébe nde rekó resé, i kane’õba’erama. Na apŷabaíba nde rerekopûera îabé ruã irã ereîkóne. Emonãnamo, erobîar xe nhe’enga. Opabenhẽ moradores nde mombe’ukatu ixébe, koba’e resé xe rorybeté gûitekóbo.\n\nAîpó nhõ xe nhe’enga endébe. Pa’i Tupana ta nde popytybõ nde rekorama resé.\n\nOîe, 4 de outubro de 1645.\n\nOpabenhẽ nhandé ruba rekobîara, nde ryke’yra, Cappam Mor Camarão.\n"}, {"name": "carta-4", "text": "Pa’i Tupana é xe paperi t’ogûerosykatu nde marane’yma supé, xe rybyri gûy, Pero Potĩ gûy. Ebokûé bé xe paperi îamondó endébe. Ma’e tekópe ereîmoasy?\n\nÎaîemonhãmbyterype. Ma’epe ereîmoasy? Eîor esema. Akûéme bé aîkó xe kane’õramo nde resé. Nde ryke’yra bé, Capitão-Mor abé, memẽ nde rybyri, Saligento-Mor abé. Esemĩ, kó xe papera repîaka rupibé.\n\nMarãpe ereîkó apŷabaíba raûsupa? Ixépe na xe raûsubi îepé? Marãpe? “Re´ĩ kó xe ganã; nde ipó ahẽ” e’îabo xebe, xe pe’abo, nde îoseî xépemo? Karaíba nde anga’o naîmombe’uî xûé ndebe? Opotar eté karaíba murubixaba nde sema. Sorybeté niã opabenhẽ karaibetá Paraibygûara nde îeme’engagûera rureme. Nde sema abaíme, eîmour abá amõ xe mongakuapa t’asóne nde renosema, koîpó endé i kugûapaba rupi. Ome’ẽmotá niã morubixaba, nde sema resé, ma’ẽgûasueté ndebe. Eîor esema.\n\nNa xe raûsupe îepé? Omanõ raka’e nde rybyra Lippe Tokaîa; îandé sy omanõ Musu’ype. Aîpó nhote, xe rybyry gûy. Nde ryke’yra, Capitão Diogo da Costa.\n\nOîe, daçaçeti de oitubro, 1645.\n"}, {"name": "carta-5", "text": "Îandé Îara Pa’i Tupã é tekobekatu t’ome’eng endébe. Ikó xe papera endé sepîak îanondé, xe rorykatu ã opabenhẽ pe marane’yma resé gûiporandupa, xe abé ã, na xe marani nhẽ gûitekóbo. Peẽme ma’e monhangagûama resé, ma’e pe remimotara, ma’e monhangagûama resé aîmondó ã xe soldados ebapó, nde rapé ypype, pe sema resé, “-Pekûaî ãgûa amõ sema repîaka” gûi’îabo. Aîmondó Capitão Diogo da Costa, “-Peîpysyk abá amõ koîpó kunhã amõ ta peîmongetá”. “-Pe renosema é ikó oroîur” peîé i supé. “Peîmongetá ranhẽ; i mongetá roîré, ta peîmondó ãgûa mongakuapa”, gûi’îabo. Pa’i Tupã Îandé Îara reminguabamo, ikó xe nhe’enga aîmondó endébe,\n\nSnor Pedro Potĩ. Marãnamo? Xe ã nde anama retekatu. Eîor esema Anhanga ratá nungara suí. Eîkuab cristãoramo nde rekó! Marã ereîmokanhẽmotaretekatupe cristãoramo nde rekó? Marã ereîmokanhẽmotaretépe Pa’i Tupã ra’yramo nde rekó? Marã ereîkopotaretépe? Tekokuabe’ymamo, erenhemokanhẽmotaretekatu endé anhẽ eîkóbo. Mobype cristão-kanhema eresepîá? Karaíba na okanhemba’e ruã. Marãnamo? Cristãoramo sekóreme, nd’e’ikatuî Pa’i Tupã i mokanhema.\n\nIkó bé oroîkó pe renosema motá, sr. Capitão-Mor Antônio Felipe Camarão nhe’enga rupi, opabenhẽ karaíba rubixaba nhe’enga rupi bé. Xe putubabeté ã gûitekóbo pe resé, oré suí pe nhegûasema repîaka; na pe anama ruãtepe oré? Ma’e resépe oré amotare’ym peîepé? Oré n’oromonhangi ma’eaíba amõ peẽmo. Neĩ, peẽ na peîmonhangi ma’eaíba amõ orébe. Emokûeî bé capitão-mor papera sóû endébe. Emokûeî bé Antônio Paraupaba supé amõ capitão-mor papera sóû. Pa’i Tupã temõ oîké pe py’a pemo, cristão gûé! A’emo pe sẽmo oré rorybetémo, pe sẽmemo, memẽ pe repîakamo.\n\nEmokûeî bé mokõî kunhã aîmondó peẽme, moranduba rerasóbo, t’omombe’u ké xe rekó endébe. Aîpó nhõ moranduba sóû. Peîkobekatu peîkóbo. Pa’i Tupã t’oîkó pe irũnamo.\n\nHoje 21 de outubro, 1645 anos.\n\nNde rybyra, nde raûsupara, Sargento-Mor Dom Diogo Pinheiro Camarão. Diogo Pinheiro Camarão.\n"}, {"name": "carta-6", "text": "Pa’i Tupã t’oîkó pe irũnamo, pe momarane’yma, Snor capitão-etá gûé. Xe rorykatu ã pe marane’yma resé gûiporandupa, xe abé ã na xe marani nhẽ gûitekóbo. Peẽme ma’e pe rekotebẽsaba monhangagûama resé, aîmondó ã xe nhe’enga peẽme 4, capitão-etá gûé, Capitão Barthezar Araberana, Capitão Gaspar Cararu, Capitão Pedro Valadina, Capitão Îendaîa. Nã ã xe nhe’enga aîmondó peẽme, xe moú rá Capitão-Mor Dom Anto Fhelippe Camarão, Antônio Felipe Camarão, pe resé, ké Paraípe.\n\n“-Eîkûatiar papera, i mondóbo ãgûa supé. ‘-Pesemõtápe orébe? Oroîur ã pe renosema’, eré ãgûa supé, papera mondóbo”, e’i ã ahẽ xe moú. A’e rupi, ã ikó papera aîmondó peẽme. Xe ã naîkóî tekoaíba resé. Marãnamope peîegûasem oré suí? Na oré anama ruãtepiã peẽ? Peîmour ikó xe papera poepykaba. Marã îaîope’aetekatupîãne, oîoanamamo? Îandé rekó pupé piã îaîkó tekoaíba rine? Peîmour ikó xe papera poepykaba.\n\n“Aani” pe ‘e xe ri pe nhemomotare’yme a’ereme t’aîkuáne pe rekó. “Aani” pe ‘ereme, t’aîkó ymẽne pe resé, na xe putupabi ã pe resé, Sñor Capitão-etá gûé. Peẽ cristão-ramo pe rekoruînhẽ. Ko’y peẽ, pe kanhema resé, naeté katupe. Erima’e cristão rekóû, Pa’i Tupã raûsuba pe’abo ra’u. Aîpó nhõ moranduba sóû. Pa’i Tupã t’oîkó pe irũnamo.\n\nOye, 21 de outubro 1645 Annos.\n\nPe raûsupara, pe anametekatu, Sargento-Mor Dom Diogo Pinheiro Camarão Diogo Pinheiro Camarão.\n"}, {"name": "oré_rub", "text": "Oré rub, ybakype tekoar, i moetepyramo nde rera t’oı̂kó. T’our nde Reino. T’onhemonhang nde remimotara ybype, ybakype i nhemonhanga ı̂abé. Oré rembi‘u, ‘ara ı̂abi’õndûara, eı̂me’eng kori orébe. Nde nhyrõ oré angaı̂paba resé orébe, oré rerekomemûãsara supé oré nhyrõ ı̂abé. Oré mo‘arukar umẽ ı̂epé tentação pupé, oré pysyrõte ı̂epé mba’eaı́ba suı́."}], "phonemes": "'\na\nb\ne é ẽ\ni ĩ\nî j\nk\nm\nmb\nn\nnd\nng\nnh\no ó õ\np\nr\ns\nt\nu ũ\nû w gû gw\nx\ny\n"}}</script>
+<script>
+/* ---- corpora: add one entry per language/repo, plus its snapshot in the #data JSON under the same id ---- */
+const CORPORA=[{id:'tpw',name:'Tupi (tpw)',repo:'language-resources/tpw-corpus-src',phonemes:'phonemes.txt'}];
+const NORM=s=>s.replace(/\u0131(?=[\u0300-\u036f])/g,'i').normalize('NFC').replace(/[\u2019\u2018\u02bc`]/g,"'");
+const COL=['--c0','--c1','--c2','--c3','--c4','--c5'];
+/* ---- i18n: add a language by adding an entry here (keys must match en) ---- */
+const I18N={en:{
+ home:'Home',compare:'Compare',searchPh:'Search word…',search:'Search',
+ corpus:'Corpus',textsFrom:'Texts from',data:'data',live:'live from GitHub',snap:'embedded copy of the repository',
+ texts:'texts',words:'words',distinct:'distinct words',phonemes:'phonemes',
+ show:'Show:',allTexts:'All texts',phFreq:'Phoneme frequency',topWords:'Most frequent words',
+ phNote:'Phonemes are grouped as in phonemes.txt (variants on the same line); digraphs such as “nh” and “mb” are counted by longest match.',
+ notFound:'Word not found in the corpus.',wordLabel:'corpus word',rankOf:'of {n} in the ranking',occ:'occurrences',per1k:'per 1,000 words',inTexts:'texts containing the word',
+ perText:'Frequency in each text',addCmp:'+ Add to comparison',
+ cmpTitle:'Compare words',cmpSub:'Add words and compare their frequency.',addPh:'Add word…',add:'Add',remove:'remove',notIn:'“{w}” is not in the corpus.',
+ byText:'By text',corpusTotal:'Corpus total',unitAbs:'Number of occurrences',unitRel:'Frequency per 1,000 words',empty:'Add words to see the chart.',unitSuffix:' /1,000'
+}};
+const LANG=Object.keys(I18N).find(l=>(navigator.language||'').startsWith(l))||'en';
+const t=(k,p={})=>(I18N[LANG][k]??I18N.en[k]).replace(/\{(\w+)\}/g,(_,x)=>p[x]);
+function ui(){const cs=$('cs');cs.innerHTML=CORPORA.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');cs.hidden=CORPORA.length<2;cs.setAttribute('aria-label',t('corpus'));document.documentElement.lang=LANG;$('n-home').textContent=t('home');$('n-cmp').textContent=t('compare');$('q').placeholder=t('searchPh');$('sb').textContent=t('search')}
+const $=id=>document.getElementById(id), esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number.isInteger(n)?n.toLocaleString(LANG):n.toLocaleString(LANG,{maximumFractionDigits:1});
+let C=CORPORA[0],S,view='home', cur='', cmpWords=[], cmpOpt={mode:'text',unit:'abs'}, homeSel='all', wUnit='abs', source='snapshot';
+
+function build(D){
+ const groups=D.phonemes.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split(/\s+/).map(NORM));
+ const g2i=new Map();groups.forEach((g,i)=>g.forEach(x=>g2i.set(x,i)));
+ const keys=[...g2i.keys()].sort((a,b)=>b.length-a.length);
+ const texts=D.texts.map(t=>{
+  const words=new Map(),ph=groups.map(()=>0);let total=0;
+  const toks=NORM(t.text).toLowerCase().match(/[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*/gu)||[];
+  for(const w of toks){total++;words.set(w,(words.get(w)||0)+1);
+   for(let i=0;i<w.length;){const k=keys.find(k=>w.startsWith(k,i));if(k){ph[g2i.get(k)]++;i+=k.length}else i++}}
+  return {name:t.name,words,ph,total};
+ });
+ const all=new Map();texts.forEach(t=>t.words.forEach((c,w)=>all.set(w,(all.get(w)||0)+c)));
+ const rank=[...all].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ return {groups,texts,all,rank,total:texts.reduce((s,t)=>s+t.total,0)};
+}
+function rankOf(w){const c=S.all.get(w);return S.rank.findIndex(r=>r[1]===c)+1}
+
+/* ---- charts ---- */
+function chart(cats,series,unit){
+ const W=Math.max(560,cats.length*(series.length*22+26)+60),H=290,L=44,B=40,T=14,pw=W-L-10,ph=H-B-T;
+ const max=Math.max(1e-9,...series.flatMap(s=>s.vals));const top=niceMax(max);
+ let o=`<svg viewBox="0 0 ${W} ${H}" width="${W}" style="min-width:100%;max-width:none">`;
+ for(let i=0;i<=4;i++){const y=T+ph-ph*i/4;o+=`<line x1="${L}" x2="${W-10}" y1="${y}" y2="${y}" stroke="var(--bd)"/><text x="${L-6}" y="${y+4}" text-anchor="end">${fmt(top*i/4)}</text>`}
+ const gw=pw/cats.length,bw=Math.min(34,(gw*.72)/series.length);
+ cats.forEach((c,ci)=>{const x0=L+gw*ci+(gw-bw*series.length)/2;
+  series.forEach((s,si)=>{const v=s.vals[ci],h=ph*v/top,x=x0+bw*si,y=T+ph-h;
+   o+=`<rect x="${x}" y="${y}" width="${bw-2}" height="${h}" rx="2" fill="var(${s.c})"><title>${esc(s.name)} · ${esc(c)}: ${fmt(v)}${unit}</title></rect>`;
+   if(series.length<=3||cats.length<=6)o+=`<text class="v" x="${x+bw/2-1}" y="${y-4}" text-anchor="middle">${fmt(v)}</text>`});
+  o+=`<text x="${L+gw*ci+gw/2}" y="${H-B+16}" text-anchor="middle">${esc(c)}</text>`});
+ return o+'</svg>';
+}
+function niceMax(m){const p=10**Math.floor(Math.log10(m)),n=m/p;return(n<=1?1:n<=2?2:n<=5?5:10)*p}
+const legend=s=>s.length>1?`<div class="leg">${s.map(x=>`<span><i style="background:var(${x.c})"></i>${esc(x.name)}</span>`).join('')}</div>`:'';
+function vals(w,unit){return S.texts.map(t=>{const c=t.words.get(w)||0;return unit==='abs'?c:c/t.total*1000})}
+const unitSel=(id,v,fn)=>`<select onchange="${fn}(this.value)"><option value="abs" ${v==='abs'?'selected':''}>${t('unitAbs')}</option><option value="rel" ${v==='rel'?'selected':''}>${t('unitRel')}</option></select>`;
+
+/* ---- views ---- */
+function home(){
+ const sel=homeSel==='all'?null:S.texts[+homeSel];
+ const ph=S.groups.map((g,i)=>[g.join(' '),sel?sel.ph[i]:S.texts.reduce((s,t)=>s+t.ph[i],0)]).sort((a,b)=>b[1]-a[1]);
+ const words=sel?[...sel.words].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])):S.rank;
+ const mp=ph.length?ph[0][1]||1:1,mw=words[0][1];
+ return `<h1>${esc(C.name)}</h1><div class="mu">${t('textsFrom')} <a href="https://github.com/${C.repo}" style="color:var(--ac)">${C.repo}</a> · ${t('data')}: ${source==='live'?t('live'):t('snap')}</div>
+ <div class="stats card"><div class="stat"><b>${S.texts.length}</b><span class="mu">${t('texts')}</span></div><div class="stat"><b>${fmt(S.total)}</b><span class="mu">${t('words')}</span></div><div class="stat"><b>${fmt(S.all.size)}</b><span class="mu">${t('distinct')}</span></div><div class="stat"><b>${S.groups.length}</b><span class="mu">${t('phonemes')}</span></div></div>
+ <div class="tools"><span class="mu">${t('show')}</span><select onchange="homeSel=this.value;render()"><option value="all">${t('allTexts')}</option>${S.texts.map((t,i)=>`<option value="${i}" ${homeSel==i?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+ <div class="grid">${ph.length?`<div class="card"><h2>${t('phFreq')}</h2><div class="bars">${ph.map(([n,c])=>`<div class="row"><span class="lb" title="${esc(n)}">${esc(n)}</span><span class="bar"><i style="width:${c/mp*100}%"></i></span><span class="num">${fmt(c)}</span></div>`).join('')}</div></div>`:''}
+ <div class="card"><h2>${t('topWords')}</h2><div class="bars">${words.slice(0,40).map(([w,c],i)=>`<div class="row w" onclick="showWord('${esc(w).replace(/'/g,"\\'")}')"><span class="lb">${i+1}. ${esc(w)}</span><span class="bar"><i style="width:${c/mw*100}%;background:var(--c1)"></i></span><span class="num">${fmt(c)}</span></div>`).join('')}</div></div></div>
+ ${S.groups.length?`<p class="mu" style="font-size:13px">${t('phNote')}</p>`:''}`;
+}
+function word(){
+ const w=cur,c=S.all.get(w);
+ if(!c){const sg=[...S.all.keys()].filter(k=>k.startsWith(w.slice(0,2))).slice(0,12);
+  return `<h1>“${esc(w)}”</h1><p class="mu">${t('notFound')}</p>${sg.map(k=>`<span class="tag" onclick="showWord('${k.replace(/'/g,"\\'")}')">${esc(k)}</span>`).join('')}`}
+ const v=vals(w,wUnit),n=S.texts.filter(t=>t.words.has(w)).length;
+ return `<h1>${esc(w)}</h1><div class="mu">${t('wordLabel')}</div>
+ <div class="stats card"><div class="stat"><b>#${rankOf(w)}</b><span class="mu">${t('rankOf',{n:fmt(S.all.size)})}</span></div><div class="stat"><b>${fmt(c)}</b><span class="mu">${t('occ')}</span></div><div class="stat"><b>${fmt(c/S.total*1000)}</b><span class="mu">${t('per1k')}</span></div><div class="stat"><b>${n}/${S.texts.length}</b><span class="mu">${t('inTexts')}</span></div></div>
+ <div class="card"><div class="tools"><h2 style="margin:0">${t('perText')}</h2><span style="margin-left:auto"></span>${unitSel('',wUnit,'setWU')}</div>
+ <div class="scroll">${chart(S.texts.map(t=>t.name),[{name:w,vals:v,c:'--c0'}],wUnit==='abs'?'':t('unitSuffix'))}</div></div>
+ <div style="margin-top:12px"><button class="btn sec" onclick="cmpAdd('${w.replace(/'/g,"\\'")}')">${t('addCmp')}</button></div>`;
+}
+function cmp(){
+ const ws=cmpWords,u=cmpOpt.unit,unit=u==='abs'?'':t('unitSuffix');let ch='';
+ if(!ws.length)ch=`<p class="mu">${t('empty')}</p>`;
+ else if(cmpOpt.mode==='text'){const s=ws.map((w,i)=>({name:w,vals:vals(w,u),c:COL[i%6]}));ch=`<div class="scroll">${chart(S.texts.map(t=>t.name),s,unit)}</div>${legend(s)}`}
+ else{const tot=ws.map(w=>u==='abs'?S.all.get(w)||0:(S.all.get(w)||0)/S.total*1000);ch=`<div class="scroll">${chart(ws,[{name:t('corpusTotal'),vals:tot,c:'--c0'}],unit)}</div>`}
+ return `<h1>${t('cmpTitle')}</h1><div class="mu">${t('cmpSub')}</div>
+ <form class="tools" style="margin-top:14px" onsubmit="return cmpForm(event)"><input id="cw" list="wl" placeholder="${t('addPh')}" autocomplete="off" autocapitalize="off"><button class="btn">${t('add')}</button><span id="msg" class="mu"></span></form>
+ <div class="chips">${ws.map((w,i)=>`<span class="chip"><i style="background:var(${COL[i%6]})"></i>${esc(w)}<button onclick="cmpDel(${i})" aria-label="${t('remove')}">×</button></span>`).join('')}</div>
+ <div class="card"><div class="tools"><select onchange="cmpOpt.mode=this.value;render()"><option value="text" ${cmpOpt.mode==='text'?'selected':''}>${t('byText')}</option><option value="total" ${cmpOpt.mode==='total'?'selected':''}>${t('corpusTotal')}</option></select>${unitSel('',u,'setCU')}</div>${ch}</div>`;
+}
+
+/* ---- actions ---- */
+const setWU=v=>{wUnit=v;render()},setCU=v=>{cmpOpt.unit=v;render()};
+function go(v){view=v;render();scrollTo(0,0)}
+function showWord(w){cur=w;view='word';render();scrollTo(0,0)}
+function doSearch(e){e.preventDefault();const w=NORM($('q').value.trim().toLowerCase());if(w)showWord(w);return false}
+function cmpAdd(w){if(!cmpWords.includes(w))cmpWords.push(w);go('cmp')}
+function cmpDel(i){cmpWords.splice(i,1);render()}
+function cmpForm(e){e.preventDefault();const w=NORM($('cw').value.trim().toLowerCase());if(!w)return false;
+ if(!S.all.has(w)){$('msg').textContent=t('notIn',{w});return false}
+ if(!cmpWords.includes(w))cmpWords.push(w);render();$('cw').focus();return false}
+function render(){
+ $('n-home').className=view==='home'?'on':'';$('n-cmp').className=view==='cmp'?'on':'';
+ $('app').innerHTML=view==='home'?home():view==='word'?word():cmp();
+}
+function init(D,src){source=src;S=build(D);cmpWords=cmpWords.filter(w=>S.all.has(w));
+ $('wl').innerHTML=S.rank.map(r=>`<option value="${esc(r[0])}">`).join('');
+ if(!cmpWords.length)cmpWords=S.rank.slice(0,3).map(r=>r[0]);render()}
+
+/* embedded snapshot first (instant); then try the live repo (works when hosted or opened locally) */
+ui();const SNAP=JSON.parse($('data').textContent);
+function setCorpus(id){C=CORPORA.find(c=>c.id===id);cmpWords=[];view='home';homeSel='all';$('cs').value=id;init(SNAP[id],'snapshot');live(C)}
+/* text files = files inside a folder, no extension or .txt (README.md, dotfiles and the phonemes file are skipped) */
+function pickTexts(paths,ph){return paths.filter(p=>{const f=p.split('/').pop(),x=f.match(/\.([^.]+)$/);return p!==ph&&p.includes('/')&&!f.startsWith('.')&&(!x||x[1].toLowerCase()==='txt')}).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))}
+function nameTexts(ts){const b=p=>p.split('/').pop().replace(/\.txt$/i,''),n={};ts.forEach(t=>n[b(t.name)]=(n[b(t.name)]||0)+1);
+ return ts.map(t=>({name:n[b(t.name)]>1?t.name.replace(/\.txt$/i,''):b(t.name),text:t.text}))}
+async function listFiles(c){
+ try{const r=await fetch(`https://api.github.com/repos/${c.repo}/git/trees/HEAD?recursive=1`);if(r.ok)return(await r.json()).tree.filter(f=>f.type==='blob').map(f=>f.path)}catch(e){}
+ const [u,n]=c.repo.split('/');
+ for(const v of['main','master']){try{const r=await fetch(`https://data.jsdelivr.com/v1/packages/gh/${u}/${n}@${v}?structure=flat`);if(r.ok)return(await r.json()).files.map(f=>f.name.slice(1))}catch(e){}}
+ return[]}
+async function live(c){try{
+ const base=`https://raw.githubusercontent.com/${c.repo}/HEAD/`,enc=p=>p.split('/').map(encodeURIComponent).join('/');
+ const paths=pickTexts(await listFiles(c),c.phonemes);
+ const texts=await Promise.all(paths.map(async p=>({name:p,text:await(await fetch(base+enc(p))).text()})));
+ const pr=await fetch(base+enc(c.phonemes));
+ if(texts.length&&C===c)init({texts:nameTexts(texts),phonemes:pr.ok?await pr.text():''},'live');
+}catch(e){}}
+ui();setCorpus(C.id);
+</script>
+</body>
+</html>
